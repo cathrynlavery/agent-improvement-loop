@@ -63,14 +63,15 @@ if [ -f "$HOME/.agents/.gitignore" ]; then
   rsync -a "$HOME/.agents/.gitignore" "$REMOTE_HOST:.agents/.gitignore" >> "$RUN_LOG" 2>&1 || exit 1
 fi
 
-ssh "$REMOTE_HOST" /bin/bash -s -- \
-  "$MACHINE" "$ROLE" "$HARVEST_MINUTE" "$LEGACY_SOURCE" \
+# ssh re-joins remote args with spaces; shell-quoting preserves an empty legacy source and spaces.
+remote_args="$(printf '%q ' "$MACHINE" "$ROLE" "$HARVEST_MINUTE" "$LEGACY_SOURCE")"
+ssh "$REMOTE_HOST" "/bin/bash -s -- $remote_args" \
   >> "$RUN_LOG" 2>&1 <<'REMOTE_BOOTSTRAP'
 set -u
 machine="$1"
 role="$2"
 harvest_minute="$3"
-legacy_source="$4"
+legacy_source="${4:-}"
 loop_root="$HOME/.local/share/agent-improvement-loop"
 store="$HOME/.agents/learnings"
 case "$legacy_source" in
